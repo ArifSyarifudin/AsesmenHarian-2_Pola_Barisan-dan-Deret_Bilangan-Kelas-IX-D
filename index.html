@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ujian Matematika - Pola, Barisan, Deret</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5; }
+        #loginPage, #examPage, #resultPage { display: none; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="number"] { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #45a049; }
+        .question { margin-bottom: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 4px; background-color: #fafafa; }
+        .question-text { font-weight: bold; margin-bottom: 10px; }
+        .options { margin-left: 20px; }
+        .option { margin-bottom: 8px; }
+        .option input { margin-right: 8px; }
+        .essay { margin-bottom: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 4px; background-color: #fafafa; }
+        .essay textarea { width: 100%; height: 100px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        #timer { position: fixed; top: 20px; right: 20px; background-color: #e74c3c; color: white; padding: 10px; border-radius: 5px; font-weight: bold; z-index: 1000; }
+        #submitBtn { background-color: #2980b9; }
+        #submitBtn:hover { background-color: #1f618d; }
+        .result-content { text-align: center; padding: 40px 20px; }
+        .result-content h2 { color: #27ae60; }
+        .result-content p { font-size: 18px; margin: 10px 0; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="loginPage" class="container">
+    <h2>Login Peserta</h2>
+    <div class="form-group">
+        <label for="absen">Nomor Absen:</label>
+        <input type="number" id="absen" required>
+    </div>
+    <div class="form-group">
+        <label for="nama">Nama:</label>
+        <input type="text" id="nama" required>
+    </div>
+    <div class="form-group">
+        <label for="kelas">Kelas:</label>
+        <input type="text" id="kelas" required>
+    </div>
+    <button onclick="startExam()">Mulai Ujian</button>
+</div>
+
+<div id="examPage">
+    <div id="timer">01:30:00</div>
+    <div class="container">
+        <h2>Ujian Matematika - Pola, Barisan, Deret</h2>
+        <form id="examForm">
+            <!-- Pilihan Ganda -->
+            <div id="multipleChoiceSection">
+                <h3>Soal Pilihan Ganda (1-25)</h3>
+                <!-- Soal-soal akan di-generate oleh JavaScript -->
+            </div>
+            <!-- Uraian -->
+            <div id="essaySection">
+                <h3>Soal Uraian (26-29)</h3>
+                <div class="essay">
+                    <div class="question-text"><strong>26.</strong> Seorang ayah menabung di bank dengan bunga majemuk 5% per tahun. Jika tabungan awalnya Rp 10.000.000, hitunglah besar tabungan setelah 3 tahun.</div>
+                    <textarea id="uraian1" placeholder="Jawaban Anda..."></textarea>
+                </div>
+                <div class="essay">
+                    <div class="question-text"><strong>27.</strong> Diketahui barisan bilangan: 2, 7, 14, 23, ... Tentukan rumus suku ke-n barisan tersebut.</div>
+                    <textarea id="uraian2" placeholder="Jawaban Anda..."></textarea>
+                </div>
+                <div class="essay">
+                    <div class="question-text"><strong>28.</strong> Jumlah tak hingga dari deret geometri adalah 24. Jika suku pertamanya 18, tentukan rasio deret tersebut.</div>
+                    <textarea id="uraian3" placeholder="Jawaban Anda..."></textarea>
+                </div>
+                <div class="essay">
+                    <div class="question-text"><strong>29.</strong> Sebuah bola dijatuhkan dari ketinggian 2 meter. Setiap kali memantul, bola mencapai ketinggian 3/4 dari ketinggian sebelumnya. Hitung jarak total yang ditempuh bola hingga berhenti memantul.</div>
+                    <textarea id="uraian4" placeholder="Jawaban Anda..."></textarea>
+                </div>
+            </div>
+            <button type="button" id="submitBtn" onclick="submitExam()">Kumpulkan Ujian</button>
+        </form>
+    </div>
+</div>
+
+<div id="resultPage" class="container">
+    <div class="result-content">
+        <h2>Ujian Selesai</h2>
+        <p id="finalScore"></p>
+        <p id="finalAnswer"></p>
+        <p id="rekapStatus"></p>
+    </div>
+</div>
+
+<script>
+    // Data soal dan jawaban
+    const allQuestions = [
+        {
+            text: "Diketahui barisan bilangan: 2, 5, 8, 11, ... Rumus suku ke-n barisan tersebut adalah ...",
+            options: ["3n + 1", "3n - 1", "2n + 1", "n + 3"],
+            correct: 1, // Indeks B
+            type: "konsep"
+        },
+        {
+            text: "Suku ke-10 dari barisan: 3, 7, 11, 15, ... adalah ...",
+            options: ["39", "40", "41", "42"],
+            correct: 0, // Indeks A
+            type: "konsep"
+        },
+        {
+            text: "Diketahui barisan bilangan: 5, 10, 15, 20, ... Suku ke-20 adalah ...",
+            options: ["95", "100", "105", "110"],
+            correct: 1, // Indeks B
+            type: "konsep"
+        },
+        {
+            text: "Diketahui suku pertama barisan aritmatika adalah 4 dan bedanya 3. Suku ke-8 adalah ...",
+            options: ["25", "26", "27", "28"],
+            correct: 0, // Indeks A
+            type: "penggunaan"
+        },
+        {
+            text: "Diketahui barisan bilangan: 3, 6, 9, 12, ... Jumlah 10 suku pertama adalah ...",
+            options: ["165", "160", "155", "150"],
+            correct: 0, // Indeks A
+            type: "penggunaan"
+        },
+        {
+            text: "Suku ke-7 dari barisan: 1, 4, 7, 10, ... adalah ...",
+            options: ["18", "19", "20", "21"],
+            correct: 1, // Indeks B
+            type: "penggunaan"
+        },
+        {
+            text: "Jika suku pertama barisan aritmatika adalah 6 dan suku ke-6 adalah 21, maka beda barisan tersebut adalah ...",
+            options: ["2", "3", "4", "5"],
+            correct: 1, // Indeks B
+            type: "masalah"
+        },
+        {
+            text: "Diketahui barisan bilangan: 10, 15, 20, 25, ... Suku ke-n barisan ini adalah ...",
+            options: ["5n + 5", "5n", "5n - 5", "5n + 10"],
+            correct: 0, // Indeks A
+            type: "masalah"
+        },
+        {
+            text: "Diketahui barisan bilangan bertingkat: 1, 4, 9, 16, 25, ... Rumus suku ke-n adalah ...",
+            options: ["n", "n²", "n² + 1", "n(n + 1)"],
+            correct: 1, // Indeks B
+            type: "konsep"
+        },
+        {
+            text: "Diketahui barisan: 2, 6, 12, 20, ... Rumus suku ke-n adalah ...",
+            options: ["n² + n", "n² + 1", "n(n + 1)", "n² + 2"],
+            correct: 2, // Indeks C
+            type: "konsep"
+        },
+        {
+            text: "Diketahui barisan: 1, 4, 10, 20, 35, ... Suku ke-6 adalah ...",
+            options: ["56", "60", "64", "70"],
+            correct: 0, // Indeks A
+            type: "konsep"
+        },
+        {
+            text: "Suku ke-5 dari barisan: 1, 5, 14, 30, ... adalah ...",
+            options: ["48", "50", "55", "60"],
+            correct: 2, // Indeks C
+            type: "penggunaan"
+        },
+        {
+            text: "Pola bilangan: 1, 3, 6, 10, 15, ... disebut ...",
+            options: ["Bilangan ganjil", "Bilangan segitiga", "Bilangan kuadrat", "Bilangan persegi"],
+            correct: 1, // Indeks B
+            type: "konsep"
+        },
+        {
+            text: "Diketahui pola bilangan: 1, 1, 2, 3, 5, 8, 13, ... Pola ini disebut ...",
+            options: ["Bilangan prima", "Bilangan Fibonacci", "Bilangan genap", "Bilangan kuadrat"],
+            correct: 1, // Indeks B
+            type: "konsep"
+        },
+        {
+            text: "Diketahui pola bilangan: 1, 4, 9, 16, ... Suku ke-6 adalah ...",
+            options: ["25", "30", "36", "42"],
+            correct: 2, // Indeks C
+            type: "penggunaan"
+        },
+        {
+            text: "Diketahui pola bilangan: 2, 4, 8, 16, ... Suku ke-7 adalah ...",
+            options: ["64", "128", "256", "512"],
+            correct: 1, // Indeks B
+            type: "masalah"
+        },
+        {
+            text: "Pola bilangan: 2, 6, 12, 20, ... Suku ke-7 adalah ...",
+            options: ["42", "56", "72", "90"],
+            correct: 1, // Indeks B
+            type: "masalah"
+        },
+        {
+            text: "Diketahui pola bilangan: 3, 7, 11, 15, ... Suku ke-12 adalah ...",
+            options: ["47", "48", "49", "50"],
+            correct: 0, // Indeks A
+            type: "masalah"
+        },
+        {
+            text: "Diketahui pola bilangan: 1, 3, 6, 10, 15, ... Suku ke-8 adalah ...",
+            options: ["36", "40", "45", "50"],
+            correct: 0, // Indeks A
+            type: "masalah"
+        },
+        {
+            text: "Pola bilangan: 5, 10, 17, 26, ... Suku ke-6 adalah ...",
+            options: ["45", "50", "55", "61"],
+            correct: 1, // Indeks B
+            type: "masalah"
+        },
+        // Soal Deret Aritmatika
+        {
+            text: "Diberikan beberapa suku dari suatu deret aritmatika: 2, 5, 8, 11, ... Jumlah 6 suku pertama adalah ...",
+            options: ["50", "51", "52", "53"],
+            correct: 1, // Indeks B
+            type: "konsep"
+        },
+        {
+            text: "Diketahui deret aritmatika: 4, 9, 14, 19, ... Jumlah 12 suku pertama adalah ...",
+            options: ["390", "396", "402", "408"],
+            correct: 2, // Indeks C
+            type: "penggunaan"
+        },
+        {
+            text: "Diketahui beberapa suku dari deret aritmatika: 3, 8, 13, 18, ... Jumlah 18 suku pertama adalah ...",
+            options: ["819", "830", "845", "860"],
+            correct: 0, // Indeks A
+            type: "masalah"
+        },
+        // Soal Deret Geometri
+        {
+            text: "Diberikan beberapa suku dari suatu deret geometri: 2, 6, 18, 54, ... Jumlah 6 suku pertama adalah ...",
+            options: ["728", "730", "732", "734"],
+            correct: 0, // Indeks A
+            type: "penggunaan"
+        },
+        {
+            text: "Diketahui deret geometri: 5, 10, 20, 40, ... Jumlah 8 suku pertama adalah ...",
+            options: ["1275", "1280", "1285", "1290"],
+            correct: 0, // Indeks A
+            type: "masalah"
+        }
+    ];
+
+    // Fungsi untuk mengacak array
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    // Fungsi untuk memilih soal berdasarkan kriteria
+    function selectQuestions(questions) {
+        const konsep = questions.filter(q => q.type === "konsep");
+        const penggunaan = questions.filter(q => q.type === "penggunaan");
+        const masalah = questions.filter(q => q.type === "masalah");
+
+        const selected = [];
+        // Ambil 4 dari masing-masing jenis (total 12), lalu tambah 13 acak dari sisanya
+        selected.push(...konsep.splice(0, 4));
+        selected.push(...penggunaan.splice(0, 4));
+        selected.push(...masalah.splice(0, 4));
+
+        // Gabungkan sisa soal
+        const remaining = [...konsep, ...penggunaan, ...masalah];
+        // Ambil 13 acak dari sisa
+        shuffleArray(remaining);
+        selected.push(...remaining.splice(0, 13));
+
+        // Acak urutan soal final
+        shuffleArray(selected);
+        return selected;
+    }
+
+    // Fungsi untuk mengacak pilihan jawaban dan memperbarui indeks benar
+    function shuffleOptions(question) {
+        const originalOptions = [...question.options];
+        const originalCorrectIndex = question.correct;
+        shuffleArray(question.options);
+
+        // Temukan indeks jawaban benar yang baru setelah diacak
+        const newCorrectIndex = question.options.indexOf(originalOptions[originalCorrectIndex]);
+        question.correct = newCorrectIndex;
+    }
+
+    // Fungsi untuk memulai ujian
+    function startExam() {
+        const absen = document.getElementById('absen').value;
+        const nama = document.getElementById('nama').value;
+        const kelas = document.getElementById('kelas').value;
+
+        if (!absen || !nama || !kelas) {
+            alert("Harap isi semua data login!");
+            return;
+        }
+
+        // Pilih dan acak soal
+        const selectedQuestions = selectQuestions([...allQuestions]);
+        for (let q of selectedQuestions) {
+            shuffleOptions(q);
+        }
+
+        // Tampilkan halaman ujian
+        document.getElementById('loginPage').style.display = 'none';
+        document.getElementById('examPage').style.display = 'block';
+
+        // Render soal pilihan ganda
+        const mcSection = document.getElementById('multipleChoiceSection');
+        mcSection.innerHTML = '<h3>Soal Pilihan Ganda (1-25)</h3>';
+        selectedQuestions.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'question';
+            questionDiv.innerHTML = `
+                <div class="question-text"><strong>${index + 1}.</strong> ${q.text}</div>
+                <div class="options">
+                    <div class="option"><input type="radio" name="q${index}" value="0"> ${q.options[0]}</div>
+                    <div class="option"><input type="radio" name="q${index}" value="1"> ${q.options[1]}</div>
+                    <div class="option"><input type="radio" name="q${index}" value="2"> ${q.options[2]}</div>
+                    <div class="option"><input type="radio" name="q${index}" value="3"> ${q.options[3]}</div>
+                </div>
+            `;
+            mcSection.appendChild(questionDiv);
+        });
+
+        // Simpan soal ke localStorage untuk digunakan saat submit
+        localStorage.setItem('examQuestions', JSON.stringify(selectedQuestions));
+        localStorage.setItem('examData', JSON.stringify({ absen, nama, kelas }));
+
+        // Mulai timer
+        startTimer(90 * 60); // 90 menit dalam detik
+    }
+
+    // Fungsi timer
+    let timerInterval;
+    function startTimer(duration) {
+        let timeLeft = duration;
+        const timerElement = document.getElementById('timer');
+
+        function updateTimer() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerElement.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                submitExam(); // Submit otomatis saat waktu habis
+            } else {
+                timeLeft--;
+            }
+        }
+
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    // Fungsi untuk mengumpulkan jawaban dan mengirim ke spreadsheet
+    async function submitExam() {
+        clearInterval(timerInterval);
+
+        const form = document.getElementById('examForm');
+        const formData = new FormData(form);
+        const userAnswers = [];
+        const examQuestions = JSON.parse(localStorage.getItem('examQuestions'));
+        const examData = JSON.parse(localStorage.getItem('examData'));
+
+        // Ambil jawaban pilihan ganda
+        for (let i = 0; i < examQuestions.length; i++) {
+            const selectedOption = formData.get(`q${i}`);
+            userAnswers.push(selectedOption !== null ? parseInt(selectedOption) : -1);
+        }
+
+        // Ambil jawaban uraian
+        const essayAnswers = [
+            document.getElementById('uraian1').value,
+            document.getElementById('uraian2').value,
+            document.getElementById('uraian3').value,
+            document.getElementById('uraian4').value
+        ];
+
+        // Hitung skor pilihan ganda
+        let score = 0;
+        for (let i = 0; i < examQuestions.length; i++) {
+            if (userAnswers[i] === examQuestions[i].correct) {
+                score += 4; // 4 poin per soal, total 100
+            }
+        }
+
+        // Kirim data ke Google Sheets
+        const spreadsheetId = '1R_qdrPIiKS592xI0CJ6DFOflu87EVDaYUilgFuP9Qdk'; // Ganti dengan ID spreadsheet Anda
+        const sheetName = 'Sheet1'; // Ganti dengan nama sheet Anda
+        const url = `https://script.google.com/macros/s/AKfycbxJaopWBOUmQlbWZBCXDa55JWy8NoufvCh-L3W7SPhcQDaDQZDp3mMUFRYW7gXEV_Op/exec`; // Ganti dengan URL Apps Script Anda
+
+        const dataToSubmit = {
+            nomorAbsen: examData.absen,
+            nama: examData.nama,
+            kelas: examData.kelas,
+            skor: score,
+            jawabanPilihanGanda: userAnswers.map(ans => ans === -1 ? 'Tidak dijawab' : String.fromCharCode(65 + ans)).join(','),
+            jawabanUraian: essayAnswers.join(' | ')
+        };
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                mode: 'no-cors', // Mode ini penting untuk menghindari CORS di client-side
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(dataToSubmit)
+            });
+            // Karena mode 'no-cors', kita tidak bisa mendapatkan respons detail
+            // Tetapi permintaan akan dikirim ke Apps Script
+            console.log('Data dikirim ke spreadsheet');
+        } catch (error) {
+            // Dalam mode 'no-cors', error mungkin tidak selalu ditangkap dengan benar
+            // Tapi kita catat saja
+            console.error('Error mengirim ke spreadsheet:', error);
+        }
+
+        // Sembunyikan halaman ujian
+        document.getElementById('examPage').style.display = 'none';
+        // Tampilkan halaman hasil tanpa detail jawaban
+        document.getElementById('resultPage').style.display = 'block';
+        document.getElementById('finalScore').textContent = "Terima kasih telah menyelesaikan ujian. Jawaban Anda telah dikumpulkan.";
+        document.getElementById('finalAnswer').style.display = 'none'; // Sembunyikan detail jawaban
+        document.getElementById('rekapStatus').textContent = "Data Anda sedang diproses dan akan direkap dalam sistem.";
+    }
+
+    // Tampilkan halaman login saat pertama kali
+    document.getElementById('loginPage').style.display = 'block';
+</script>
+
+</body>
+</html>
